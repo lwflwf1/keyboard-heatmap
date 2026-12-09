@@ -216,15 +216,22 @@ pub struct Keyboard {
     keyboard_type: KeyboardType,
     // [0, 1], the hue of the color
     hue: f32,
+    // press count of the most pressed key, for relative coloring
+    max_times: u32,
 }
 
 impl Keyboard {
     pub fn new(keyboard_type: KeyboardType, hue: f32) -> Self {
-        Self { keyboard_type, hue }
+        Self {
+            keyboard_type,
+            hue,
+            max_times: 0,
+        }
     }
 }
 impl Keyboard {
     pub fn draw(&mut self, map: &MutexGuard<PressTimesMap>, ui: &mut Ui) {
+        self.max_times = map.max_times();
         match self.keyboard_type {
             KeyboardType::QwertyMac => self.draw_mac_keyboard(map, ui),
             KeyboardType::Qwerty87 => self.draw_87_keyboard(map, ui),
@@ -380,6 +387,7 @@ impl Keyboard {
                 KeyTextsLayout::Center1("←".to_string()),
                 rdev::Key::LeftArrow,
                 left_times,
+                self.max_times,
                 self.hue,
             );
             ui.vertical(|ui| {
@@ -394,6 +402,7 @@ impl Keyboard {
                 KeyTextsLayout::Center1("↑".to_string()),
                 rdev::Key::UpArrow,
                 up_times,
+                self.max_times,
                 self.hue,
             );
             let down_times = map.get_key_times(rdev::Key::DownArrow);
@@ -402,6 +411,7 @@ impl Keyboard {
                 KeyTextsLayout::Center1("↓".to_string()),
                 rdev::Key::DownArrow,
                 down_times,
+                self.max_times,
                 self.hue,
             );
             ui.vertical(|ui| {
@@ -416,6 +426,7 @@ impl Keyboard {
                 KeyTextsLayout::Center1("→".to_string()),
                 rdev::Key::RightArrow,
                 right_times,
+                self.max_times,
                 self.hue,
             );
             ui.vertical(|ui| {
@@ -636,6 +647,7 @@ impl Keyboard {
             KeyTextsLayout::TopBottom((top_name.to_string(), bottom_name.to_string())),
             key,
             times,
+            self.max_times,
             self.hue,
         );
         key.ui(ui);
@@ -655,6 +667,7 @@ impl Keyboard {
             KeyTextsLayout::Center1(name.to_string()),
             key,
             times,
+            self.max_times,
             self.hue,
         );
         key.ui(ui);

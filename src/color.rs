@@ -4,18 +4,27 @@ use egui::{
     Stroke, Ui, Vec2,
 };
 
-pub fn sigmoid(times: u32) -> f32 {
-    let times: f64 = times as f64 / 20.;
-    let res = ((1. / (1. + (-times).exp()) - 0.5) * 2.) as f32;
-    res
+/// Maps a key's press count to [0, 1] relative to the most pressed key.
+///
+/// The scale is logarithmic so that the long tail of rarely used keys stays
+/// distinguishable - with an absolute scale every key saturates after about
+/// a hundred presses and the whole keyboard ends up at the same color.
+pub fn relative_intensity(times: u32, max_times: u32) -> f32 {
+    if max_times == 0 {
+        return 0.;
+    }
+    let times = (times.min(max_times) as f64).ln_1p();
+    let max = (max_times as f64).ln_1p();
+    (times / max) as f32
 }
 
-/// Decides color of the key by hue (as a theme) and times key pressed
-pub fn get_color(hue: f32, times: u32) -> Color32 {
+/// Decides color of the key by hue (as a theme) and times key pressed,
+/// normalized against the most pressed key.
+pub fn get_color(hue: f32, times: u32, max_times: u32) -> Color32 {
     // let h = 220. / 360.;
     let k = (0.3 - 0.98) / 1.;
-    let s = sigmoid(times);
-    let v = k * s * s * s * s + 0.98;
+    let s = relative_intensity(times, max_times);
+    let v = k * s * s + 0.98;
     let srgb = Hsva::new(hue, s, v, 1.).to_srgb();
     Color32::from_rgb(srgb[0], srgb[1], srgb[2])
 }
@@ -30,9 +39,14 @@ pub fn get_strike_color(color: Color32) -> Color32 {
 #[test]
 fn test_get_color() {
     let times_vec: Vec<u32> = vec![0, 1, 10, 100, 1000];
+    let max_times = 1000;
     times_vec.iter().for_each(|&times| {
-        let _color = get_color(210. / 360., times);
+        let _color = get_color(210. / 360., times, max_times);
     });
+    assert_eq!(relative_intensity(0, max_times), 0.);
+    assert!((relative_intensity(max_times, max_times) - 1.).abs() < f32::EPSILON);
+    assert!(relative_intensity(100, max_times) > relative_intensity(10, max_times));
+    assert_eq!(relative_intensity(5, 0), 0.);
 }
 
 /// copy from egui color_pickers

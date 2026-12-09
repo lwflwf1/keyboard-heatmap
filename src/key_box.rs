@@ -17,6 +17,7 @@ pub struct KeyBox {
     layout: KeyTextsLayout,
     key: rdev::Key,
     press_times: u32,
+    max_times: u32,
     hue: f32,
 }
 
@@ -26,6 +27,7 @@ impl KeyBox {
         texts: KeyTextsLayout,
         key: rdev::Key,
         press_times: u32,
+        max_times: u32,
         hue: f32,
     ) -> KeyBox {
         Self {
@@ -35,6 +37,7 @@ impl KeyBox {
             layout: texts,
             key,
             press_times,
+            max_times,
             hue,
         }
     }
@@ -42,7 +45,7 @@ impl KeyBox {
 impl KeyBox {
     pub fn ui(&mut self, ui: &mut Ui) {
         let (rect, resp) = ui.allocate_exact_size(self.size, Sense::hover());
-        let filled_color = get_color(self.hue, self.press_times);
+        let filled_color = get_color(self.hue, self.press_times, self.max_times);
         ui.painter().rect_filled(rect, self.rounding, filled_color);
         match &self.layout {
             KeyTextsLayout::TopBottom(top_bottom) => {

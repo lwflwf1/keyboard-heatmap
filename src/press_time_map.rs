@@ -45,6 +45,10 @@ impl PressTimesMap {
         self.map.values().map(|&count| u64::from(count)).sum()
     }
 
+    pub fn max_times(&self) -> u32 {
+        self.map.values().copied().max().unwrap_or(0)
+    }
+
     pub fn persisted_entries(&self) -> Vec<(String, u32)> {
         let mut entries: Vec<_> = self
             .map
